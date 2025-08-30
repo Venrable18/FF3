@@ -1,4 +1,3 @@
-import React from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 
@@ -25,26 +24,65 @@ const SuccessMessage = ({
           </p>
         )}
       </div>
-      {/* Match Preview */}
+      
+      {/* Enhanced Match Preview */}
       {matchData && (
-        <div className="bg-muted/20 rounded-lg p-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-card-foreground">
-              {matchData?.homeTeam}
-            </span>
-            <span className="text-xs text-muted-foreground">vs</span>
-            <span className="text-sm font-medium text-card-foreground">
-              {matchData?.awayTeam}
-            </span>
+        <div className="bg-muted/20 rounded-lg p-4 space-y-3">
+          <div className="flex items-center justify-center space-x-4">
+            <div className="text-center">
+              <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mb-2">
+                <Icon name="Home" size={20} className="text-primary" />
+              </div>
+              <div className="text-sm font-medium text-card-foreground">
+                {matchData?.homeTeam?.name || matchData?.homeTeam}
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-bold text-muted-foreground">VS</div>
+              <div className="text-xs text-muted-foreground">Match ID: {matchData?.id}</div>
+            </div>
+            <div className="text-center">
+              <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mb-2">
+                <Icon name="Plane" size={20} className="text-primary" />
+              </div>
+              <div className="text-sm font-medium text-card-foreground">
+                {matchData?.awayTeam?.name || matchData?.awayTeam}
+              </div>
+            </div>
           </div>
-          <div className="text-xs text-muted-foreground">
-            {matchData?.date} • {matchData?.time}
-          </div>
-          <div className="text-xs text-primary font-medium">
-            {matchData?.league}
+          
+          <div className="border-t border-border pt-3 space-y-2">
+            <div className="text-xs text-muted-foreground">
+              {new Date(matchData?.date).toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+              })} • {matchData?.time}
+            </div>
+            <div className="text-xs text-primary font-medium">
+              {matchData?.league} • {matchData?.stadium}
+            </div>
+            
+            {/* Odds Preview */}
+            <div className="grid grid-cols-3 gap-2 pt-2">
+              <div className="text-center p-2 bg-background rounded">
+                <div className="text-xs text-muted-foreground">Home</div>
+                <div className="text-sm font-bold text-success">{matchData?.odds?.home || matchData?.homeOdds}x</div>
+              </div>
+              <div className="text-center p-2 bg-background rounded">
+                <div className="text-xs text-muted-foreground">Draw</div>
+                <div className="text-sm font-bold text-secondary">{matchData?.odds?.draw || matchData?.drawOdds}x</div>
+              </div>
+              <div className="text-center p-2 bg-background rounded">
+                <div className="text-xs text-muted-foreground">Away</div>
+                <div className="text-sm font-bold text-destructive">{matchData?.odds?.away || matchData?.awayOdds}x</div>
+              </div>
+            </div>
           </div>
         </div>
       )}
+      
       <div className="space-y-2">
         <Button
           variant="default"
@@ -53,7 +91,7 @@ const SuccessMessage = ({
           iconName="ArrowRight"
           iconPosition="right"
         >
-          Go to Match
+          Place Bet on This Match
         </Button>
         
         <Button

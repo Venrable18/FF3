@@ -1,82 +1,106 @@
-import React from 'react';
 import Icon from '../../../components/AppIcon';
-import Button from '../../../components/ui/Button';
 
 
-const BetSummary = ({ selectedBet, stakeAmount, tokenBalance, potentialPayout }) => {
-  const hasInsufficientFunds = tokenBalance < stakeAmount;
+const BetSummary = ({ 
+  selectedBet, 
+  stakeAmount, 
+  tokenBalance, 
+  potentialPayout,
+  walletConnected 
+}) => {
+  if (!walletConnected) {
+    return (
+      <div className="p-6 border-t border-border bg-muted/10">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 bg-muted/20 rounded-full flex items-center justify-center mx-auto">
+            <Icon name="Wallet" size={20} className="text-muted-foreground" />
+          </div>
+          <div>
+            <h4 className="font-medium text-card-foreground mb-1">
+              Wallet Not Connected
+            </h4>
+            <p className="text-sm text-muted-foreground">
+              Connect your wallet to see bet summary and place bets
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!selectedBet) {
+    return (
+      <div className="p-6 border-t border-border bg-muted/10">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 bg-muted/20 rounded-full flex items-center justify-center mx-auto">
+            <Icon name="Target" size={20} className="text-muted-foreground" />
+          </div>
+          <div>
+            <h4 className="font-medium text-card-foreground mb-1">
+              No Bet Selected
+            </h4>
+            <p className="text-sm text-muted-foreground">
+              Choose a betting option above to see your bet summary
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 bg-muted/5 bg-gray-200 border-t border-border">
-      <h4 className="font-semibold text-card-foreground mb-4">
+    <div className="p-6 border-t border-border bg-muted/10">
+      <h4 className="font-medium text-card-foreground mb-4 text-center">
         Bet Summary
       </h4>
+      
       <div className="space-y-3">
-        {/* Selected Bet */}
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">Selected Bet:</span>
+        <div className="flex justify-between items-center">
+          <span className="text-sm text-muted-foreground">Selected Outcome:</span>
           <span className="text-sm font-medium text-card-foreground">
-            {selectedBet ? `${selectedBet?.label} (${selectedBet?.odds}x)` : 'None selected'}
+            {selectedBet?.label} ({selectedBet?.team})
           </span>
         </div>
         
-        {/* Stake Amount */}
-        <div className="flex items-center justify-between">
+        <div className="flex justify-between items-center">
           <span className="text-sm text-muted-foreground">Stake Amount:</span>
-          <div className="flex items-center space-x-1">
-            <Icon name="Coins" size={14} className="text-warning" />
-            <span className="text-sm font-medium text-card-foreground font-mono">
-              {stakeAmount} FLARE
-            </span>
-          </div>
+          <span className="text-sm font-medium text-card-foreground">
+            {stakeAmount} FLARE
+          </span>
         </div>
         
-        {/* Potential Payout */}
-        <div className="flex items-center justify-between">
+        <div className="flex justify-between items-center">
+          <span className="text-sm text-muted-foreground">Odds:</span>
+          <span className="text-sm font-medium text-card-foreground">
+            {selectedBet?.odds}x
+          </span>
+        </div>
+        
+        <div className="flex justify-between items-center">
           <span className="text-sm text-muted-foreground">Potential Payout:</span>
-          <div className="flex items-center space-x-1">
-            <Icon name="TrendingUp" size={14} className="text-success" />
-            <span className="text-sm font-medium text-success font-mono">
-              {potentialPayout} FLARE
-            </span>
-          </div>
+          <span className="text-sm font-medium text-success">
+            {potentialPayout} FLARE
+          </span>
         </div>
         
-        <div className="border-t border-border pt-3 mt-4">
-          {/* Token Balance */}
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Your Balance:</span>
-            <div className="flex items-center space-x-1">
-              <Icon name="Wallet" size={14} className="text-primary" />
-              <span className={`text-sm font-medium font-mono ${
-                hasInsufficientFunds ? 'text-destructive' : 'text-card-foreground'
-              }`}>
-                {tokenBalance} FLARE
-              </span>
-            </div>
-          </div>
-          
-          {/* Insufficient Funds Warning */}
-          {hasInsufficientFunds && (
-            <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
-              <Icon name="AlertTriangle" size={16} className="text-destructive" />
-              <span className="text-sm text-destructive">
-                Insufficient funds. You need {stakeAmount - tokenBalance} more FLARE tokens.
-              </span>
-            </div>
-          )}
-          
-          {/* Success Indicator */}
-          {!hasInsufficientFunds && selectedBet && (
-            <div className="flex items-center space-x-2 p-3 bg-success/10 border border-success/20 rounded-lg">
-              <Icon name="CheckCircle" size={16} className="text-success" />
-              <span className="text-sm text-success">
-                Ready to place bet
-              </span>
-            </div>
-          )}
+        <div className="flex justify-between items-center">
+          <span className="text-sm text-muted-foreground">Your Balance:</span>
+          <span className={`text-sm font-medium ${tokenBalance >= stakeAmount ? 'text-success' : 'text-destructive'}`}>
+            {tokenBalance} FLARE
+          </span>
         </div>
       </div>
+      
+      {tokenBalance < stakeAmount && (
+        <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+          <div className="flex items-center space-x-2 text-destructive">
+            <Icon name="AlertTriangle" size={14} />
+            <span className="text-xs">
+              Insufficient balance. You need at least {stakeAmount} FLARE to place this bet.
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import ModalOverlay from './components/ModalOverlay';
-import MatchSearchForm from './components/MatchSearchForm';
-import LoadingSpinner from './components/LoadingSpinner';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import ErrorMessage from './components/ErrorMessage';
+import LoadingSpinner from './components/LoadingSpinner';
+import MatchSearchForm from './components/MatchSearchForm';
+import ModalOverlay from './components/ModalOverlay';
 import SuccessMessage from './components/SuccessMessage';
 
 const MatchSearchModal = () => {
@@ -13,50 +13,106 @@ const MatchSearchModal = () => {
   const [searchState, setSearchState] = useState('form'); // 'form', 'loading', 'success', 'error'
   const [searchError, setSearchError] = useState('');
   const [foundMatch, setFoundMatch] = useState(null);
+  const [walletConnected, setWalletConnected] = useState(false);
+  const [tokenBalance, setTokenBalance] = useState('0.00');
 
-  // Mock match database for demonstration
+  // Enhanced mock match database with comprehensive data
   const mockMatches = {
     'MATCH-2024-001': {
       id: 'MATCH-2024-001',
-      homeTeam: 'Arsenal',
-      awayTeam: 'Chelsea',
+      homeTeam: {
+        name: 'Arsenal',
+        logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&h=100&fit=crop&crop=center'
+      },
+      awayTeam: {
+        name: 'Chelsea',
+        logo: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=100&h=100&fit=crop&crop=center'
+      },
       league: 'Premier League',
-      date: 'Aug 30, 2024',
+      date: '2025-08-30T15:00:00Z',
       time: '15:00 GMT',
       status: 'upcoming',
-      homeOdds: 2.10,
-      drawOdds: 3.40,
-      awayOdds: 3.20
+      stadium: 'Emirates Stadium',
+      odds: { home: 2.10, draw: 3.40, away: 3.20 },
+      isFinished: false
     },
     'MATCH-2024-015': {
       id: 'MATCH-2024-015',
-      homeTeam: 'Liverpool',
-      awayTeam: 'Manchester City',
+      homeTeam: {
+        name: 'Liverpool',
+        logo: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=100&h=100&fit=crop&crop=center'
+      },
+      awayTeam: {
+        name: 'Manchester City',
+        logo: 'https://images.unsplash.com/photo-1579952363873-27d3bfad9c0d?w=100&h=100&fit=crop&crop=center'
+      },
       league: 'Premier League',
-      date: 'Sep 01, 2024',
+      date: '2025-09-01T17:30:00Z',
       time: '17:30 GMT',
       status: 'upcoming',
-      homeOdds: 2.85,
-      drawOdds: 3.10,
-      awayOdds: 2.45
+      stadium: 'Anfield',
+      odds: { home: 2.85, draw: 3.10, away: 2.45 },
+      isFinished: false
     },
     'MATCH-2024-032': {
       id: 'MATCH-2024-032',
-      homeTeam: 'Barcelona',
-      awayTeam: 'Real Madrid',
+      homeTeam: {
+        name: 'Barcelona',
+        logo: 'https://images.unsplash.com/photo-1579952363873-27d3bfad9c0d?w=100&h=100&fit=crop&crop=center'
+      },
+      awayTeam: {
+        name: 'Real Madrid',
+        logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&h=100&fit=crop&crop=center'
+      },
       league: 'La Liga',
-      date: 'Sep 05, 2024',
+      date: '2025-09-05T20:00:00Z',
       time: '20:00 GMT',
       status: 'upcoming',
-      homeOdds: 2.20,
-      drawOdds: 3.60,
-      awayOdds: 3.10
+      stadium: 'Camp Nou',
+      odds: { home: 2.20, draw: 3.60, away: 3.10 },
+      isFinished: false
+    },
+    'EPL2024001': {
+      id: 'EPL2024001',
+      homeTeam: {
+        name: 'Arsenal',
+        logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&h=100&fit=crop&crop=center'
+      },
+      awayTeam: {
+        name: 'Chelsea',
+        logo: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=100&h=100&fit=crop&crop=center'
+      },
+      league: 'Premier League',
+      date: '2025-08-30T15:00:00Z',
+      time: '15:00 GMT',
+      status: 'upcoming',
+      stadium: 'Emirates Stadium',
+      odds: { home: 2.10, draw: 3.40, away: 3.20 },
+      isFinished: false
+    },
+    'LAL2024002': {
+      id: 'LAL2024002',
+      homeTeam: {
+        name: 'Barcelona',
+        logo: 'https://images.unsplash.com/photo-1579952363873-27d3bfad9c0d?w=100&h=100&fit=crop&crop=center'
+      },
+      awayTeam: {
+        name: 'Real Madrid',
+        logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&h=100&fit=crop&crop=center'
+      },
+      league: 'La Liga',
+      date: '2025-08-31T20:00:00Z',
+      time: '20:00 GMT',
+      status: 'upcoming',
+      stadium: 'Camp Nou',
+      odds: { home: 2.50, draw: 3.10, away: 2.80 },
+      isFinished: false
     }
   };
 
   const handleClose = () => {
     setIsOpen(false);
-    // Navigate back to previous page or dashboard
+    // Navigate back to the page we came from
     const from = location?.state?.from || '/main-dashboard';
     navigate(from);
   };
@@ -87,11 +143,26 @@ const MatchSearchModal = () => {
 
   const handleProceedToMatch = () => {
     if (foundMatch) {
-      // Navigate to place bet modal with match data
+      // Check wallet connection before proceeding
+      if (!walletConnected) {
+        // Navigate to main dashboard to connect wallet first
+        navigate('/main-dashboard', { 
+          state: { 
+            showWalletModal: true,
+            returnTo: '/match-search-modal',
+            returnMatch: foundMatch
+          } 
+        });
+        return;
+      }
+      
+      // Navigate to place bet modal with match data and wallet state
       navigate('/place-bet-modal', { 
         state: { 
           match: foundMatch,
-          from: '/match-search-modal'
+          from: '/match-search-modal',
+          walletConnected,
+          tokenBalance
         } 
       });
     }
@@ -161,6 +232,46 @@ const MatchSearchModal = () => {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // Check wallet connection status and get state from navigation
+  useEffect(() => {
+    // First check if wallet state was passed from navigation
+    if (location?.state?.walletConnected !== undefined) {
+      setWalletConnected(location.state.walletConnected);
+      if (location.state.tokenBalance) {
+        setTokenBalance(location.state.tokenBalance);
+      }
+    } else {
+      // Fallback to localStorage check
+      const checkWalletConnection = () => {
+        const savedWalletState = localStorage.getItem('flareFootballWallet');
+        if (savedWalletState) {
+          const { connected } = JSON.parse(savedWalletState);
+          setWalletConnected(connected);
+          const savedBalance = localStorage.getItem('flareTokenBalance');
+          if (savedBalance) {
+            setTokenBalance(savedBalance);
+          }
+        }
+      };
+
+      checkWalletConnection();
+    }
+    
+    // Listen for custom wallet connection events
+    const handleWalletEvent = (e) => {
+      if (e.detail?.type === 'walletConnected') {
+        setWalletConnected(true);
+        setTokenBalance(e.detail.balance || '125.50');
+      } else if (e.detail?.type === 'walletDisconnected') {
+        setWalletConnected(false);
+        setTokenBalance('0.00');
+      }
+    };
+
+    window.addEventListener('walletStateChange', handleWalletEvent);
+    return () => window.removeEventListener('walletStateChange', handleWalletEvent);
+  }, [location?.state]);
 
   return (
     <ModalOverlay

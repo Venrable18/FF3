@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
 import SidebarDrawer from '../../components/ui/SidebarDrawer';
@@ -8,11 +8,13 @@ import { ThemeProvider } from '../../contexts/ThemeContext';
 import WalletConnectionModal from '../landing-page/components/WalletConnectionModal';
 import MatchGrid from './components/MatchGrid';
 import MatchSearchSection from './components/MatchSearchSection';
+import PlacedBetsGrid from './components/PlacedBetsGrid';
 import QuickStatsCard from './components/QuickStatsCard';
 import WalletStatusCard from './components/WalletStatusCard';
 
 const MainDashboard = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [walletConnected, setWalletConnected] = useState(false);
   const [tokenBalance, setTokenBalance] = useState('125.50');
@@ -21,6 +23,7 @@ const MainDashboard = () => {
   const [bettingHistory, setBettingHistory] = useState([]);
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false); 
+  const [placedBets, setPlacedBets] = useState([]);
 
   // Mock data for matches
   const mockMatches = [
@@ -165,17 +168,104 @@ const MainDashboard = () => {
     loadMatches();
   }, []);
 
-  // Mock wallet connection - sync with landing page
+  // Enhanced wallet connection management with custom event
   useEffect(() => {
-    const savedWalletState = localStorage.getItem('flareFootballWallet');
-    if (savedWalletState) {
-      const { connected } = JSON.parse(savedWalletState);
-      if (connected) {
-        setWalletConnected(true);
-        setTokenBalance('125.50');
+    const checkWalletConnection = () => {
+      const savedWalletState = localStorage.getItem('flareFootballWallet');
+      if (savedWalletState) {
+        const { connected } = JSON.parse(savedWalletState);
+        if (connected) {
+          setWalletConnected(true);
+          const savedBalance = localStorage.getItem('flareTokenBalance');
+          if (savedBalance) {
+            setTokenBalance(savedBalance);
+          } else {
+            setTokenBalance('125.50');
+            localStorage.setItem('flareTokenBalance', '125.50');
+          }
+        }
       }
-    }
+    };
+
+    checkWalletConnection();
+    
+    // Listen for custom wallet connection events
+    const handleWalletEvent = (e) => {
+      if (e.detail?.type === 'walletConnected') {
+        setWalletConnected(true);
+        setTokenBalance(e.detail.balance || '125.50');
+      } else if (e.detail?.type === 'walletDisconnected') {
+        setWalletConnected(false);
+        setTokenBalance('0.00');
+      }
+    };
+
+    // Listen for storage changes (for cross-tab sync)
+    const handleStorageChange = (e) => {
+      if (e.key === 'flareFootballWallet') {
+        checkWalletConnection();
+      }
+      if (e.key === 'flareTokenBalance') {
+        const savedBalance = localStorage.getItem('flareTokenBalance');
+        if (savedBalance) {
+          setTokenBalance(savedBalance);
+        }
+      }
+    };
+
+    window.addEventListener('walletStateChange', handleWalletEvent);
+    window.addEventListener('storage', handleStorageChange);
+    
+    return () => {
+      window.removeEventListener('walletStateChange', handleWalletEvent);
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
+
+  // Load placed bets from localStorage
+  useEffect(() => {
+    const loadPlacedBets = () => {
+      const savedBets = JSON.parse(localStorage.getItem('dashboardBets') || '[]');
+      setPlacedBets(savedBets);
+    };
+
+    loadPlacedBets();
+    
+    // Listen for storage changes to update bets in real-time
+    const handleStorageChange = (e) => {
+      if (e.key === 'dashboardBets') {
+        loadPlacedBets();
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  // Handle return navigation from other pages and wallet state
+  useEffect(() => {
+    // Check if returning from match search with wallet connection needed
+    if (location?.state?.showWalletModal) {
+      setShowWalletModal(true);
+    }
+    
+    // Check if returning from match search with a match to bet on
+    if (location?.state?.returnTo === '/match-search-modal' && location?.state?.returnMatch) {
+      // After wallet connection, navigate to place bet modal
+      const timer = setTimeout(() => {
+        navigate('/place-bet-modal', { 
+          state: { 
+            match: location.state.returnMatch,
+            from: '/match-search-modal',
+            walletConnected: true,
+            tokenBalance: localStorage.getItem('flareTokenBalance') || '125.50'
+          } 
+        });
+      }, 100);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [location?.state, navigate]);
 
   const handleConnectWallet = () => {
     setShowWalletModal(true);
@@ -198,6 +288,30 @@ const MainDashboard = () => {
         provider: walletId
       }));
       
+      // Save token balance
+      localStorage.setItem('flareTokenBalance', '125.50');
+      
+      // Dispatch custom event for other components
+      window.dispatchEvent(new CustomEvent('walletStateChange', {
+        detail: {
+          type: 'walletConnected',
+          balance: '125.50',
+          provider: walletId
+        }
+      }));
+      
+      // Check if we need to redirect after wallet connection
+      if (location?.state?.returnTo === '/match-search-modal' && location?.state?.returnMatch) {
+        navigate('/place-bet-modal', { 
+          state: { 
+            match: location.state.returnMatch,
+            from: '/match-search-modal',
+            walletConnected: true,
+            tokenBalance: '125.50'
+          } 
+        });
+      }
+      
     } catch (error) {
       console.error('Wallet connection failed:', error);
     } finally {
@@ -214,6 +328,14 @@ const MainDashboard = () => {
     setWalletConnected(false);
     setTokenBalance('0.00');
     localStorage.removeItem('flareFootballWallet');
+    localStorage.removeItem('flareTokenBalance');
+    
+    // Dispatch custom event for other components
+    window.dispatchEvent(new CustomEvent('walletStateChange', {
+      detail: {
+        type: 'walletDisconnected'
+      }
+    }));
   };
 
   const handlePlaceBet = (match) => {
@@ -221,11 +343,26 @@ const MainDashboard = () => {
       handleConnectWallet();
       return;
     }
-    navigate('/place-bet-modal', { state: { match } });
+    // Pass wallet state to the place bet modal
+    navigate('/place-bet-modal', { 
+      state: { 
+        match,
+        walletConnected,
+        tokenBalance,
+        from: '/main-dashboard'
+      } 
+    });
   };
 
   const handleSearchMatch = (matchId) => {
-    navigate('/match-search-modal', { state: { matchId } });
+    navigate('/match-search-modal', { 
+      state: { 
+        matchId,
+        from: '/main-dashboard',
+        walletConnected,
+        tokenBalance
+      } 
+    });
   };
 
   const handleRefreshMatches = async () => {
@@ -240,6 +377,19 @@ const MainDashboard = () => {
     // Simulate history refresh
     await new Promise(resolve => setTimeout(resolve, 500));
     setBettingHistory([...mockBettingHistory]);
+  };
+
+  const handleViewBetDetails = (bet) => {
+    // Navigate to bet details or show modal
+    console.log('View bet details:', bet);
+    // You can implement a bet details modal here
+  };
+
+  const handleRefreshBets = async () => {
+    // Simulate refresh
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const savedBets = JSON.parse(localStorage.getItem('dashboardBets') || '[]');
+    setPlacedBets(savedBets);
   };
 
   const toggleSidebar = () => {
@@ -336,8 +486,15 @@ const MainDashboard = () => {
               onRefresh={handleRefreshMatches}
             />
 
+            {/* Placed Bets Grid */}
+            <PlacedBetsGrid
+              placedBets={placedBets}
+              onViewDetails={handleViewBetDetails}
+              className="mt-6"
+            />
+
             {/* Quick Actions */}
-            {!isLoading && matches?.length > 0 && (
+            {!isLoading && (matches?.length > 0 || placedBets?.length > 0) && (
               <div className="bg-card rounded-lg border border-border p-6 theme-transition">
                 <h3 className="text-lg font-semibold text-card-foreground mb-4">
                   Quick Actions
@@ -351,7 +508,7 @@ const MainDashboard = () => {
                     iconPosition="left"
                     className="cursor-pointer"
                   >
-                    Advanced Search
+                    Search Match
                   </Button>
                   <Button
                     variant="outline"
@@ -366,12 +523,15 @@ const MainDashboard = () => {
                   <Button
                     variant="success"
                     fullWidth
-                    onClick={handleRefreshMatches}
+                    onClick={() => {
+                      handleRefreshMatches();
+                      handleRefreshBets();
+                    }}
                     iconName="RefreshCw"
                     iconPosition="left"
                     className="cursor-pointer"
                   >
-                    Refresh Matches
+                    Refresh All
                   </Button>
                 </div>
               </div>

@@ -1,8 +1,7 @@
-import React from 'react';
 
 import Icon from '../../../components/AppIcon';
 
-const BettingOptions = ({ match, selectedBet, onSelectBet, odds }) => {
+const BettingOptions = ({ match, selectedBet, onSelectBet, odds, walletConnected }) => {
   const bettingOptions = [
     {
       id: 'home',
@@ -37,19 +36,26 @@ const BettingOptions = ({ match, selectedBet, onSelectBet, odds }) => {
           Choose Your Bet
         </h3>
         <p className="text-sm text-muted-foreground">
-          Select the outcome you want to bet on
+          {walletConnected 
+            ? "Select the outcome you want to bet on"
+            : "Connect your wallet to start betting"
+          }
         </p>
       </div>
+      
       <div className="grid grid-cols-1 gap-3">
         {bettingOptions?.map((option) => (
           <button
             key={option?.id}
-            onClick={() => onSelectBet(option)}
+            onClick={() => walletConnected && onSelectBet(option)}
+            disabled={!walletConnected}
             className={`
-              relative p-4 rounded-lg border-2 cursor-pointer transition-all duration-200
-              ${selectedBet?.id === option?.id 
-                ? 'border-primary bg-primary/10 shadow-lg' 
-                : 'border-border hover:border-muted-foreground bg-background hover:bg-muted/20'
+              relative p-4 rounded-lg border-2 transition-all duration-200
+              ${!walletConnected 
+                ? 'border-muted bg-muted/20 cursor-not-allowed opacity-50'
+                : selectedBet?.id === option?.id 
+                  ? 'border-primary bg-primary/10 shadow-lg cursor-pointer' 
+                  : 'border-border hover:border-muted-foreground bg-background hover:bg-muted/20 cursor-pointer'
               }
             `}
           >
@@ -95,6 +101,15 @@ const BettingOptions = ({ match, selectedBet, onSelectBet, odds }) => {
           </button>
         ))}
       </div>
+      
+      {!walletConnected && (
+        <div className="text-center p-4 bg-muted/20 rounded-lg">
+          <Icon name="Lock" size={20} className="text-muted-foreground mx-auto mb-2" />
+          <p className="text-sm text-muted-foreground">
+            Connect your wallet to unlock betting options
+          </p>
+        </div>
+      )}
     </div>
   );
 };

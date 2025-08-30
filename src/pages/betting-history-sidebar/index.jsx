@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
 import BettingHistoryList from './components/BettingHistoryList';
@@ -8,6 +8,7 @@ import PortfolioSummary from './components/PortfolioSummary';
 
 const BettingHistorySidebar = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   const [isInsuring, setIsInsuring] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
@@ -124,8 +125,20 @@ const BettingHistorySidebar = () => {
     }
   };
 
-  const handleBackToDashboard = () => {
-    navigate('/main-dashboard');
+  const handleNavigateToDashboard = () => {
+    navigate('/main-dashboard', { 
+      state: { 
+        from: '/betting-history-sidebar'
+      } 
+    });
+  };
+
+  const handleNavigateToLanding = () => {
+    navigate('/landing-page', { 
+      state: { 
+        from: '/betting-history-sidebar'
+      } 
+    });
   };
 
   return (
@@ -138,7 +151,7 @@ const BettingHistorySidebar = () => {
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={handleBackToDashboard}
+                onClick={handleNavigateToDashboard}
                 className="w-8 h-8"
               >
                 <Icon name="ArrowLeft" size={16} />
@@ -159,7 +172,7 @@ const BettingHistorySidebar = () => {
           <div className="fixed top-4 left-4 z-50">
             <Button
               variant="outline"
-              onClick={handleBackToDashboard}
+              onClick={handleNavigateToDashboard}
               iconName="ArrowLeft"
               iconPosition="left"
             >

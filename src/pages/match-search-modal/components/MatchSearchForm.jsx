@@ -1,7 +1,5 @@
-import React, { useState } from 'react';
-import Input from '../../../components/ui/Input';
+import { useState } from 'react';
 import Button from '../../../components/ui/Button';
-import Icon from '../../../components/AppIcon';
 
 const MatchSearchForm = ({ 
   onSearch, 
@@ -54,84 +52,89 @@ const MatchSearchForm = ({
     }
   };
 
+  const exampleMatchIds = [
+    'MATCH-2024-001',
+    'MATCH-2024-015', 
+    'MATCH-2024-032',
+    'EPL2024001',
+    'LAL2024002'
+  ];
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Header */}
-      <div className="text-center mb-6">
-        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Icon name="Search" size={24} className="text-primary" />
-        </div>
-        <h2 className="text-2xl font-semibold text-card-foreground mb-2">
-          Find Match
+    <div className="p-6 space-y-6">
+      <div className="text-center">
+        <h2 className="text-2xl font-bold text-card-foreground mb-2">
+          Search for a Match
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Enter the match ID to discover betting opportunities
+        <p className="text-muted-foreground">
+          Enter a match ID to find and bet on a specific football match
         </p>
       </div>
-      {/* Match ID Input */}
-      <div className="space-y-4">
-        <Input
-          label="Match ID"
-          type="text"
-          placeholder="MATCH-2024-001"
-          value={matchId}
-          onChange={handleInputChange}
-          onKeyPress={handleKeyPress}
-          error={validationError || error}
-          required
-          disabled={isLoading}
-          className="text-center font-mono"
-        />
 
-        {/* Helper Text */}
-        <div className="text-xs text-muted-foreground text-center">
-          Format: MATCH-YYYY-XXX (Year and 3-digit number)
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="matchId" className="block text-sm font-medium text-card-foreground mb-2">
+            Match ID
+          </label>
+          <input
+            id="matchId"
+            type="text"
+            value={matchId}
+            onChange={(e) => setMatchId(e.target.value)}
+            placeholder="e.g., MATCH-2024-001"
+            className="w-full px-3 py-2 border border-border rounded-md bg-background text-card-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            disabled={isLoading}
+          />
         </div>
-      </div>
-      {/* Action Buttons */}
-      <div className="space-y-3">
-        <Button
-          type="submit"
-          variant="default"
-          fullWidth
-          loading={isLoading}
-          disabled={!matchId?.trim() || isLoading}
-          iconName="Search"
-          iconPosition="left"
-        >
-          {isLoading ? 'Searching...' : 'Find Match'}
-        </Button>
 
-        <Button
-          type="button"
-          variant="destructive"
-          fullWidth
-          onClick={onCancel}
-          disabled={isLoading}
-        >
-          Cancel
-        </Button>
-      </div>
-      {/* Quick Examples */}
-      <div className="border-t border-border pt-4">
-        <p className="text-xs text-muted-foreground text-center mb-2">
-          Quick examples:
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {['MATCH-2024-001', 'MATCH-2024-015', 'MATCH-2024-032']?.map((example) => (
-            <button
-              key={example}
-              type="button"
-              onClick={() => setMatchId(example)}
-              disabled={isLoading}
-              className="px-2 py-1 text-xs bg-muted/50 hover:bg-muted text-muted-foreground hover:text-card-foreground rounded transition-smooth font-mono"
-            >
-              {example}
-            </button>
-          ))}
+        {/* Example Match IDs */}
+        <div className="bg-muted/20 rounded-lg p-4">
+          <h4 className="text-sm font-medium text-card-foreground mb-2">
+            Example Match IDs to try:
+          </h4>
+          <div className="flex flex-wrap gap-2">
+            {exampleMatchIds.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setMatchId(id)}
+                className="px-3 py-1 text-xs bg-primary/10 text-primary rounded-full hover:bg-primary/20 transition-colors cursor-pointer"
+              >
+                {id}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-    </form>
+
+        {error && (
+          <div className="text-sm text-destructive bg-destructive/10 p-3 rounded-md">
+            {error}
+          </div>
+        )}
+
+        <div className="flex space-x-3">
+          <Button
+            type="submit"
+            variant="default"
+            fullWidth
+            disabled={!matchId.trim() || isLoading}
+            iconName="Search"
+            iconPosition="left"
+          >
+            {isLoading ? 'Searching...' : 'Search Match'}
+          </Button>
+          
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={isLoading}
+          >
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </div>
   );
 };
 
