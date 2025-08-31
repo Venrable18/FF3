@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import ApiConfigModal from '../../components/ApiConfigModal';
 import Icon from '../../components/AppIcon';
+import DateFilter from '../../components/DateFilter';
+import RapidApiDemo from '../../components/RapidApiDemo';
 import Button from '../../components/ui/Button';
 import SidebarDrawer from '../../components/ui/SidebarDrawer';
 import TopNavigationBar from '../../components/ui/TopNavigationBar';
 import { ThemeProvider } from '../../contexts/ThemeContext';
+import { useRapidApi } from '../../hooks/useRapidApi';
 import WalletConnectionModal from '../landing-page/components/WalletConnectionModal';
 import MatchGrid from './components/MatchGrid';
 import MatchSearchSection from './components/MatchSearchSection';
@@ -18,154 +22,37 @@ const MainDashboard = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [walletConnected, setWalletConnected] = useState(false);
   const [tokenBalance, setTokenBalance] = useState('125.50');
-  const [matches, setMatches] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [bettingHistory, setBettingHistory] = useState([]);
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false); 
   const [placedBets, setPlacedBets] = useState([]);
+  const [showApiConfig, setShowApiConfig] = useState(false);
 
-  // Mock data for matches
-  const mockMatches = [
-    {
-      id: 'EPL2024001',
-      homeTeam: {
-        name: 'Arsenal',
-        logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&h=100&fit=crop&crop=center'
-      },
-      awayTeam: {
-        name: 'Chelsea',
-        logo: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=100&h=100&fit=crop&crop=center'
-      },
-      date: '2025-08-30T15:00:00Z',
-      league: 'Premier League',
-      stadium: 'Emirates Stadium',
-      odds: { home: '2.10', draw: '3.40', away: '3.20' },
-      isFinished: false
-    },
-    {
-      id: 'LAL2024002',
-      homeTeam: {
-        name: 'Barcelona',
-        logo: 'https://images.unsplash.com/photo-1579952363873-27d3bfad9c0d?w=100&h=100&fit=crop&crop=center'
-      },
-      awayTeam: {
-        name: 'Real Madrid',
-        logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&h=100&fit=crop&crop=center'
-      },
-      date: '2025-08-31T20:00:00Z',
-      league: 'La Liga',
-      stadium: 'Camp Nou',
-      odds: { home: '2.50', draw: '3.10', away: '2.80' },
-      isFinished: false
-    },
-    {
-      id: 'UCL2024003',
-      homeTeam: {
-        name: 'Liverpool',
-        logo: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=100&h=100&fit=crop&crop=center'
-      },
-      awayTeam: {
-        name: 'Man City',
-        logo: 'https://images.unsplash.com/photo-1579952363873-27d3bfad9c0d?w=100&h=100&fit=crop&crop=center'
-      },
-      date: '2025-09-01T19:45:00Z',
-      league: 'Champions League',
-      stadium: 'Anfield',
-      odds: { home: '2.75', draw: '3.20', away: '2.60' },
-      isFinished: false
-    },
-    {
-      id: 'BUN2024004',
-      homeTeam: {
-        name: 'Bayern Munich',
-        logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&h=100&fit=crop&crop=center'
-      },
-      awayTeam: {
-        name: 'Borussia Dortmund',
-        logo: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=100&h=100&fit=crop&crop=center'
-      },
-      date: '2025-09-02T17:30:00Z',
-      league: 'Bundesliga',
-      stadium: 'Allianz Arena',
-      odds: { home: '1.95', draw: '3.60', away: '3.80' },
-      isFinished: false
-    },
-    {
-      id: 'SER2024005',
-      homeTeam: {
-        name: 'Juventus',
-        logo: 'https://images.unsplash.com/photo-1579952363873-27d3bfad9c0d?w=100&h=100&fit=crop&crop=center'
-      },
-      awayTeam: {
-        name: 'AC Milan',
-        logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&h=100&fit=crop&crop=center'
-      },
-      date: '2025-09-03T20:45:00Z',
-      league: 'Serie A',
-      stadium: 'Allianz Stadium',
-      odds: { home: '2.20', draw: '3.30', away: '3.10' },
-      isFinished: false
-    },
-    {
-      id: 'EPL2024006',
-      homeTeam: {
-        name: 'Manchester United',
-        logo: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=100&h=100&fit=crop&crop=center'
-      },
-      awayTeam: {
-        name: 'Tottenham',
-        logo: 'https://images.unsplash.com/photo-1579952363873-27d3bfad9c0d?w=100&h=100&fit=crop&crop=center'
-      },
-      date: '2025-09-04T16:30:00Z',
-      league: 'Premier League',
-      stadium: 'Old Trafford',
-      odds: { home: '2.40', draw: '3.25', away: '2.90' },
-      isFinished: false
-    }
-  ];
+  // RapidAPI integration
+  const {
+    matches,
+    isLoading,
+    error,
+    selectedDate,
+    isApiConfigured,
+    fetchMatchesByDate,
+    fetchLiveMatches,
+    fetchUpcomingMatches,
+    setApiKey,
+    getAvailableDates,
+    clearError
+  } = useRapidApi();
 
-  const mockBettingHistory = [
-    {
-      id: '1',
-      match: 'Arsenal vs Chelsea',
-      betType: 'Match Winner',
-      amount: '0.05',
-      odds: '2.50',
-      status: 'won',
-      payout: '0.125',
-      date: '2025-08-29T10:30:00Z'
-    },
-    {
-      id: '2',
-      match: 'Liverpool vs Man City',
-      betType: 'Over 2.5 Goals',
-      amount: '0.02',
-      odds: '1.85',
-      status: 'lost',
-      payout: '0.00',
-      date: '2025-08-28T15:45:00Z'
-    }
-  ];
 
-  const popularLeagues = [
-    { name: 'Premier League', matchCount: 8 },
-    { name: 'Champions League', matchCount: 6 },
-    { name: 'La Liga', matchCount: 5 }
-  ];
 
-  // Simulate loading matches
+
+
+  // Load betting history from localStorage
   useEffect(() => {
-    const loadMatches = async () => {
-      setIsLoading(true);
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      setMatches(mockMatches);
-      setBettingHistory(mockBettingHistory);
-      setIsLoading(false);
-    };
-
-    loadMatches();
+    const savedHistory = localStorage.getItem('flareBettingHistory');
+    if (savedHistory) {
+      setBettingHistory(JSON.parse(savedHistory));
+    }
   }, []);
 
   // Enhanced wallet connection management with custom event
@@ -366,17 +253,17 @@ const MainDashboard = () => {
   };
 
   const handleRefreshMatches = async () => {
-    setIsLoading(true);
-    // Simulate API refresh
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setMatches([...mockMatches]);
-    setIsLoading(false);
+    if (isApiConfigured && selectedDate) {
+      await fetchMatchesByDate(selectedDate);
+    }
   };
 
   const handleRefreshHistory = async () => {
-    // Simulate history refresh
-    await new Promise(resolve => setTimeout(resolve, 500));
-    setBettingHistory([...mockBettingHistory]);
+    // Load betting history from localStorage
+    const savedHistory = localStorage.getItem('flareBettingHistory');
+    if (savedHistory) {
+      setBettingHistory(JSON.parse(savedHistory));
+    }
   };
 
   const handleViewBetDetails = (bet) => {
@@ -397,16 +284,19 @@ const MainDashboard = () => {
   };
 
   const totalMatches = matches?.length;
-  const liveMatches = matches?.filter(m => {
-    const now = new Date();
-    const matchDate = new Date(m.date);
-    return matchDate < now && !m?.isFinished;
-  })?.length;
-  const upcomingMatches = matches?.filter(m => {
-    const now = new Date();
-    const matchDate = new Date(m.date);
-    return matchDate > now;
-  })?.length;
+  const liveMatches = matches?.filter(m => m.status === 'live')?.length;
+  const upcomingMatches = matches?.filter(m => m.status === 'upcoming')?.length;
+  
+  // Popular leagues from current matches
+  const popularLeagues = matches?.reduce((acc, match) => {
+    const existing = acc.find(l => l.name === match.league);
+    if (existing) {
+      existing.matchCount++;
+    } else {
+      acc.push({ name: match.league, matchCount: 1 });
+    }
+    return acc;
+  }, [])?.sort((a, b) => b.matchCount - a.matchCount)?.slice(0, 3) || [];
 
   return (
     <ThemeProvider>
@@ -456,6 +346,73 @@ const MainDashboard = () => {
                   </div>
                 </div>
               </div>
+
+              {/* API Configuration and Date Filter */}
+              <div className="bg-card rounded-lg border border-border p-6 theme-transition">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-semibold text-card-foreground">
+                    Match Data
+                  </h2>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowApiConfig(true)}
+                    iconName="Settings"
+                    iconPosition="left"
+                  >
+                    {isApiConfigured ? 'Configure API' : 'Setup RapidAPI'}
+                  </Button>
+                </div>
+
+                {!isApiConfigured ? (
+                  <div className="text-center py-8">
+                    <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                      <Icon name="Database" size={32} className="text-muted-foreground" />
+                    </div>
+                    <h3 className="text-lg font-medium text-card-foreground mb-2">
+                      No API Key Configured
+                    </h3>
+                    <p className="text-muted-foreground mb-4">
+                      Add your RapidAPI key to get real football match data
+                    </p>
+                    <Button
+                      onClick={() => setShowApiConfig(true)}
+                      iconName="Plus"
+                      iconPosition="left"
+                    >
+                      Add API Key
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <DateFilter
+                      selectedDate={selectedDate}
+                      onDateChange={fetchMatchesByDate}
+                      availableDates={getAvailableDates()}
+                      isLoading={isLoading}
+                      onLiveClick={fetchLiveMatches}
+                      onUpcomingClick={fetchUpcomingMatches}
+                    />
+
+                    {error && (
+                      <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md mb-4">
+                        <div className="flex items-center justify-between">
+                          <span>{error}</span>
+                          <button
+                            onClick={clearError}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* RapidAPI Demo */}
+              <RapidApiDemo />
 
             {/* Top Cards Row */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 gutter">
@@ -556,6 +513,14 @@ const MainDashboard = () => {
           onClose={handleCloseWalletModal}
           onWalletConnect={handleWalletConnect}
           isConnecting={isConnecting}
+        />
+
+        {/* API Configuration Modal */}
+        <ApiConfigModal
+          isOpen={showApiConfig}
+          onClose={() => setShowApiConfig(false)}
+          onApiKeySet={setApiKey}
+          currentApiKey={localStorage.getItem('rapidApiKey') || ''}
         />
       </div>
     </div>
